@@ -474,12 +474,28 @@ export function AuthProvider({ children }) {
   );
 
   const addMember = useCallback(
-    (payload) => {
+    async (payload) => {
       const gymId = currentUser?.gym_id || 1;
+      if (apiMode === 'live' && payload.user_id) {
+        const res = await membersApi.create({
+          user_id: Number(payload.user_id),
+          membership_plan: payload.membership_plan,
+          membership_start: new Date(payload.membership_start).toISOString(),
+          membership_end: payload.membership_end
+            ? new Date(payload.membership_end).toISOString()
+            : null,
+          is_active: true,
+        });
+        const created = { ...payload, ...res.data };
+        setMembers((prev) => [created, ...prev]);
+        appendAuditLog('ADD_MEMBER', 'MEMBER', `Added member ${created.full_name || created.id}`);
+        return created;
+      }
+
       const newMember = {
         id: Math.max(0, ...members.map((m) => m.id)) + 1,
         gym_id: gymId,
-        user_id: Math.floor(100 + Math.random() * 900),
+        user_id: payload.user_id || Math.floor(100 + Math.random() * 900),
         member_code: `MEM-${String(members.length + 1).padStart(3, '0')}`,
         is_active: true,
         ...payload,
@@ -488,11 +504,27 @@ export function AuthProvider({ children }) {
       appendAuditLog('ADD_MEMBER', 'MEMBER', `Added member ${newMember.full_name}`);
       return newMember;
     },
-    [currentUser, members, appendAuditLog]
+    [apiMode, currentUser, members, appendAuditLog]
   );
 
   const updateMember = useCallback(
-    (memberId, updates) => {
+    async (memberId, updates) => {
+      if (apiMode === 'live') {
+        const apiUpdates = {};
+        if (updates.membership_plan !== undefined) apiUpdates.membership_plan = updates.membership_plan;
+        if (updates.membership_start !== undefined) {
+          apiUpdates.membership_start = new Date(updates.membership_start).toISOString();
+        }
+        if (updates.membership_end !== undefined) {
+          apiUpdates.membership_end = updates.membership_end
+            ? new Date(updates.membership_end).toISOString()
+            : null;
+        }
+        if (updates.is_active !== undefined) apiUpdates.is_active = updates.is_active;
+        if (Object.keys(apiUpdates).length > 0) {
+          await membersApi.update(memberId, apiUpdates);
+        }
+      }
       setMembers((prev) =>
         prev.map((m) =>
           m.id === memberId && (currentUser?.role === 'SUPER_ADMIN' || m.gym_id === currentUser?.gym_id)
@@ -502,16 +534,30 @@ export function AuthProvider({ children }) {
       );
       appendAuditLog('UPDATE_MEMBER', 'MEMBER', `Updated member #${memberId}`);
     },
-    [currentUser, appendAuditLog]
+    [apiMode, currentUser, appendAuditLog]
   );
 
   const addTrainer = useCallback(
-    (payload) => {
+    async (payload) => {
       const gymId = currentUser?.gym_id || 1;
+      if (apiMode === 'live' && payload.user_id) {
+        const res = await trainersApi.create({
+          user_id: Number(payload.user_id),
+          specialization: payload.specialization || null,
+          experience_years:
+            payload.experience_years !== undefined ? Number(payload.experience_years) : null,
+          is_active: true,
+        });
+        const created = { ...payload, ...res.data };
+        setTrainers((prev) => [created, ...prev]);
+        appendAuditLog('ADD_TRAINER', 'TRAINER', `Onboarded trainer ${created.full_name || created.id}`);
+        return created;
+      }
+
       const newTrainer = {
         id: Math.max(100, ...trainers.map((t) => t.id)) + 1,
         gym_id: gymId,
-        user_id: Math.floor(200 + Math.random() * 900),
+        user_id: payload.user_id || Math.floor(200 + Math.random() * 900),
         is_active: true,
         created_at: new Date().toISOString(),
         ...payload,
@@ -520,11 +566,22 @@ export function AuthProvider({ children }) {
       appendAuditLog('ADD_TRAINER', 'TRAINER', `Onboarded trainer ${newTrainer.full_name}`);
       return newTrainer;
     },
-    [currentUser, trainers, appendAuditLog]
+    [apiMode, currentUser, trainers, appendAuditLog]
   );
 
   const updateTrainer = useCallback(
-    (trainerId, updates) => {
+    async (trainerId, updates) => {
+      if (apiMode === 'live') {
+        const apiUpdates = {};
+        if (updates.specialization !== undefined) apiUpdates.specialization = updates.specialization;
+        if (updates.experience_years !== undefined) {
+          apiUpdates.experience_years = Number(updates.experience_years);
+        }
+        if (updates.is_active !== undefined) apiUpdates.is_active = updates.is_active;
+        if (Object.keys(apiUpdates).length > 0) {
+          await trainersApi.update(trainerId, apiUpdates);
+        }
+      }
       setTrainers((prev) =>
         prev.map((t) =>
           t.id === trainerId && (currentUser?.role === 'SUPER_ADMIN' || t.gym_id === currentUser?.gym_id)
@@ -534,7 +591,7 @@ export function AuthProvider({ children }) {
       );
       appendAuditLog('UPDATE_TRAINER', 'TRAINER', `Updated trainer #${trainerId}`);
     },
-    [currentUser, appendAuditLog]
+    [apiMode, currentUser, appendAuditLog]
   );
 
   const savePlan = useCallback(

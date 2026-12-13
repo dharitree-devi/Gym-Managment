@@ -52,7 +52,7 @@ export default function TrainersPage() {
     setModalOpen(true);
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (!form.full_name.trim()) return;
     const payload = {
@@ -63,19 +63,27 @@ export default function TrainersPage() {
       experience_years: Number(form.experience_years) || 0,
     };
 
-    if (editingTrainer) {
-      updateTrainer(editingTrainer.id, payload);
-      toast.success(`Updated trainer ${payload.full_name}.`);
-    } else {
-      addTrainer(payload);
-      toast.success(`Onboarded trainer ${payload.full_name}.`);
+    try {
+      if (editingTrainer) {
+        await updateTrainer(editingTrainer.id, payload);
+        toast.success(`Updated trainer ${payload.full_name}.`);
+      } else {
+        await addTrainer(payload);
+        toast.success(`Onboarded trainer ${payload.full_name}.`);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(err.message || 'Could not save trainer.');
     }
-    setModalOpen(false);
   };
 
-  const handleToggle = (trainer) => {
-    updateTrainer(trainer.id, { is_active: !trainer.is_active });
-    toast.info(`${trainer.full_name} is now ${!trainer.is_active ? 'Active' : 'Inactive'}.`);
+  const handleToggle = async (trainer) => {
+    try {
+      await updateTrainer(trainer.id, { is_active: !trainer.is_active });
+      toast.info(`${trainer.full_name} is now ${!trainer.is_active ? 'Active' : 'Inactive'}.`);
+    } catch (err) {
+      toast.error(err.message || 'Could not update trainer status.');
+    }
   };
 
   const handleAssignMember = async (e) => {

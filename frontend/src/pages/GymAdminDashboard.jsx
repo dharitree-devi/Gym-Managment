@@ -122,7 +122,7 @@ export default function GymAdminDashboard({ membersOnly = false }) {
     return d.toISOString().slice(0, 10);
   };
 
-  const handleSaveMember = (e) => {
+  const handleSaveMember = async (e) => {
     e.preventDefault();
     if (!form.full_name.trim()) return;
 
@@ -136,22 +136,30 @@ export default function GymAdminDashboard({ membersOnly = false }) {
       trainer_id: form.trainer_id ? Number(form.trainer_id) : null,
     };
 
-    if (editingMember) {
-      updateMember(editingMember.id, payload);
-      toast.success(`Updated member profile for ${payload.full_name}.`);
-    } else {
-      addMember(payload);
-      toast.success(`${payload.full_name} added to ${activeGym?.name || 'your gym'}.`);
+    try {
+      if (editingMember) {
+        await updateMember(editingMember.id, payload);
+        toast.success(`Updated member profile for ${payload.full_name}.`);
+      } else {
+        await addMember(payload);
+        toast.success(`${payload.full_name} added to ${activeGym?.name || 'your gym'}.`);
+      }
+      setIsAddOpen(false);
+    } catch (err) {
+      toast.error(err.message || 'Could not save member.');
     }
-    setIsAddOpen(false);
   };
 
-  const handleToggleMemberStatus = (member) => {
-    updateMember(member.id, { is_active: !member.is_active });
-    toast.info(
-      `${member.full_name} marked ${!member.is_active ? 'Active' : 'Inactive'}.`,
-      'Membership Updated'
-    );
+  const handleToggleMemberStatus = async (member) => {
+    try {
+      await updateMember(member.id, { is_active: !member.is_active });
+      toast.info(
+        `${member.full_name} marked ${!member.is_active ? 'Active' : 'Inactive'}.`,
+        'Membership Updated'
+      );
+    } catch (err) {
+      toast.error(err.message || 'Could not update member status.');
+    }
   };
 
   const getTrainerName = (trainerId) => {
