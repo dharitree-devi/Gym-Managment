@@ -15,6 +15,7 @@ import {
   X,
   UserCog,
   TrendingUp,
+  Apple,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -44,6 +45,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
     TRAINER: [
       { to: '/trainer', label: 'Trainer Overview', icon: LayoutDashboard, end: true },
       { to: '/trainer/members', label: 'My Members', icon: Users },
+      { to: '/trainer/diets', label: 'Diet Plans', icon: Apple },
     ],
   };
 

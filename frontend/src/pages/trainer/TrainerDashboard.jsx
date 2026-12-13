@@ -251,7 +251,7 @@ export default function TrainerDashboard() {
           trendTone="success"
           icon={Apple}
           accent="success"
-          onClick={() => handlePendingAction('Manage Diet Plans')}
+          onClick={() => navigate('/trainer/diets')}
         />
         <KpiCard
           label="Today's Check-ins"
@@ -290,7 +290,7 @@ export default function TrainerDashboard() {
               variant="teal"
               icon={ClipboardList}
               className="justify-start w-full"
-              onClick={() => handlePendingAction('Manage Diet Plans')}
+              onClick={() => navigate('/trainer/diets')}
             >
               Manage Diet Plans
             </Button>
