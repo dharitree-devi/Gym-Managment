@@ -1,0 +1,43 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    """Application configuration loaded from environment variables.
+
+    Values are read from the ``.env`` file in the backend folder. Never commit
+    real secrets (SECRET_KEY, database passwords) to version control — keep them
+    in ``.env`` (git-ignored) and provide ``.env.example`` as a template.
+    """
+
+    PROJECT_NAME: str = "Gym Management System"
+    API_V1_STR: str = "/api/v1"
+
+    # Database (PostgreSQL via psycopg2)
+    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/gym_management"
+
+    # Security / JWT
+    SECRET_KEY: str = "change-me-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # CORS origins the frontend is allowed to call (comma-separated in .env)
+    BACKEND_CORS_ORIGINS: str = "http://localhost:5173"
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Split the comma-separated CORS origins into a list."""
+        return [origin.strip() for origin in self.BACKEND_CORS_ORIGINS.split(",") if origin.strip()]
+
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Cached settings instance so env is read once per process."""
+    return Settings()
+
+
+settings = get_settings()
