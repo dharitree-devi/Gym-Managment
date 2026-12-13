@@ -95,6 +95,24 @@ export const emailLogsApi = {
   send: (payload) => apiClient.post('/email-logs/send', payload),
 };
 
+export const workoutsApi = {
+  list: (memberId = null) =>
+    apiClient.get('/workouts/', memberId ? { params: { member_id: memberId } } : {}),
+  get: (planId) => apiClient.get(`/workouts/${planId}`),
+};
+
+export const dietsApi = {
+  list: (memberId = null) =>
+    apiClient.get('/diets/', memberId ? { params: { member_id: memberId } } : {}),
+  get: (planId) => apiClient.get(`/diets/${planId}`),
+};
+
+export const progressApi = {
+  list: (memberId = null) =>
+    apiClient.get('/progress/', memberId ? { params: { member_id: memberId } } : {}),
+  create: (payload) => apiClient.post('/progress/', payload),
+};
+
 export const systemApi = {
   health: () => {
     const base = import.meta.env.VITE_API_BASE_URL

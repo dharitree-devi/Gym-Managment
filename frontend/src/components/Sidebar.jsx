@@ -15,6 +15,8 @@ import {
   X,
   UserCog,
   TrendingUp,
+  Apple,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -40,6 +42,15 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
       { to: '/gym-admin/attendance', label: 'QR Attendance', icon: QrCode },
       { to: '/gym-admin/logs', label: 'Gym Activity Logs', icon: FileText },
       { to: '/gym-admin/settings', label: 'Gym Profile & Logo', icon: Settings },
+    ],
+    CUSTOMER: [
+      { to: '/customer', label: 'My Overview', icon: LayoutDashboard, end: true },
+      { to: '/customer/workouts', label: 'My Workouts', icon: Dumbbell },
+      { to: '/customer/diets', label: 'My Diet Plan', icon: Apple },
+      { to: '/customer/progress', label: 'Track Progress', icon: TrendingUp },
+      { to: '/customer/attendance', label: 'QR Check-In', icon: QrCode },
+      { to: '/customer/notifications', label: 'Notifications', icon: Bell },
+      { to: '/customer/membership', label: 'Membership & Payments', icon: CreditCard },
     ],
   };
 

@@ -33,7 +33,7 @@ export default function Navbar({ onOpenMobileMenu }) {
   const notifRef = useRef(null);
   const profileRef = useRef(null);
 
-  const unreadCount = notifications.filter((n) => !n.read_at).length;
+  const unreadCount = notifications.filter((n) => !(n.is_read || n.read_at)).length;
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -136,12 +136,12 @@ export default function Navbar({ onOpenMobileMenu }) {
                       type="button"
                       onClick={() => markNotificationRead(n.id)}
                       className={`w-full text-left p-3.5 hover:bg-slate-50 transition flex items-start gap-2.5 ${
-                        !n.read_at ? 'bg-blue-50/40' : ''
+                        !(n.is_read || n.read_at) ? 'bg-blue-50/40' : ''
                       }`}
                     >
                       <span
                         className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                          !n.read_at ? 'bg-[#2563EB]' : 'bg-slate-300'
+                          !(n.is_read || n.read_at) ? 'bg-[#2563EB]' : 'bg-slate-300'
                         }`}
                       />
                       <div className="min-w-0 flex-1">
@@ -152,6 +152,20 @@ export default function Navbar({ onOpenMobileMenu }) {
                   ))
                 )}
               </div>
+              {currentUser?.role === 'CUSTOMER' && (
+                <div className="px-4 py-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen(false);
+                      navigate('/customer/notifications');
+                    }}
+                    className="w-full text-center text-xs font-semibold text-[#2563EB] hover:underline"
+                  >
+                    View All Notifications
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

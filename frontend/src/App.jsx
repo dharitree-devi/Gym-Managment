@@ -16,6 +16,13 @@ import AttendancePage from './pages/AttendancePage';
 import SystemMonitor from './pages/SystemMonitor';
 import SettingsView from './pages/SettingsView';
 import AuditLogsView from './pages/AuditLogsView';
+import CustomerDashboard from './pages/customer/CustomerDashboard';
+import CustomerMembership from './pages/customer/CustomerMembership';
+import CustomerWorkouts from './pages/customer/CustomerWorkouts';
+import CustomerDiets from './pages/customer/CustomerDiets';
+import CustomerProgress from './pages/customer/CustomerProgress';
+import CustomerAttendance from './pages/customer/CustomerAttendance';
+import CustomerNotifications from './pages/customer/CustomerNotifications';
 import { UnauthorizedPage, ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 
 function RootRedirect() {
@@ -70,6 +77,24 @@ export default function App() {
               <Route path="attendance" element={<AttendancePage />} />
               <Route path="logs" element={<AuditLogsView />} />
               <Route path="settings" element={<SettingsView />} />
+            </Route>
+
+            {/* Customer Routes */}
+            <Route
+              path="/customer"
+              element={
+                <ProtectedRoute allowedRoles={['CUSTOMER']}>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<CustomerDashboard />} />
+              <Route path="workouts" element={<CustomerWorkouts />} />
+              <Route path="diets" element={<CustomerDiets />} />
+              <Route path="progress" element={<CustomerProgress />} />
+              <Route path="attendance" element={<CustomerAttendance />} />
+              <Route path="notifications" element={<CustomerNotifications />} />
+              <Route path="membership" element={<CustomerMembership />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />
