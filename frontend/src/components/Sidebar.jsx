@@ -1,114 +1,159 @@
 import React from 'react';
-import { 
-  LayoutDashboard, 
-  Building2, 
-  Users, 
-  DollarSign, 
-  Activity, 
-  Settings, 
-  FileText, 
-  LogOut, 
-  Zap 
+import { NavLink } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  Dumbbell,
+  CreditCard,
+  QrCode,
+  Activity,
+  Settings,
+  FileText,
+  LogOut,
+  Zap,
+  X,
+  UserCog,
+  TrendingUp,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-export default function Sidebar({ activeView, setActiveView, currentUser, onLogout }) {
-  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+export default function Sidebar({ mobileOpen, onCloseMobile }) {
+  const { currentUser, activeGym, logout } = useAuth();
+  const role = currentUser?.role;
 
-  const getBtnClass = (viewName) => {
-    const isActive = activeView === viewName;
-    return `w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-interactive text-sm font-medium transition ${isActive ? 'bg-[#2563EB] text-white shadow' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`;
+  const navItemsByRole = {
+    SUPER_ADMIN: [
+      { to: '/super-admin', label: 'Platform Overview', icon: LayoutDashboard, end: true },
+      { to: '/super-admin/gyms', label: 'Gyms & Tenants', icon: Building2 },
+      { to: '/super-admin/owners', label: 'Gym Owners', icon: UserCog },
+      { to: '/super-admin/revenue', label: 'Platform Revenue', icon: TrendingUp },
+      { to: '/super-admin/system', label: 'System Monitor', icon: Activity },
+      { to: '/super-admin/logs', label: 'Audit Logs', icon: FileText },
+      { to: '/super-admin/settings', label: 'Platform Settings', icon: Settings },
+    ],
+    GYM_ADMIN: [
+      { to: '/gym-admin', label: 'Gym Overview', icon: LayoutDashboard, end: true },
+      { to: '/gym-admin/members', label: 'Members Directory', icon: Users },
+      { to: '/gym-admin/trainers', label: 'Trainers & Coaches', icon: Dumbbell },
+      { to: '/gym-admin/plans', label: 'Plans & Payments', icon: CreditCard },
+      { to: '/gym-admin/attendance', label: 'QR Attendance', icon: QrCode },
+      { to: '/gym-admin/logs', label: 'Gym Activity Logs', icon: FileText },
+      { to: '/gym-admin/settings', label: 'Gym Profile & Logo', icon: Settings },
+    ],
   };
 
-  return (
-    <aside className="w-64 bg-[#14263D] text-white flex flex-col flex-shrink-0 border-r border-slate-800">
-      <div className="p-5 flex items-center space-x-3 border-b border-slate-700">
-        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#2563EB] to-[#0F766E] flex items-center justify-center shadow-md">
-          <Zap className="w-6 h-6 text-white" />
+  const navItems = navItemsByRole[role] || [];
+  const isSuperAdmin = role === 'SUPER_ADMIN';
+
+  const brandTitle = isSuperAdmin ? 'Jovix Gym ERP' : activeGym?.name || 'Jovix Tenant';
+  const brandSubtitle = isSuperAdmin ? 'Platform Control' : 'Gym Tenant Workspace';
+
+  const content = (
+    <aside className="w-64 bg-[#14263D] text-white flex flex-col h-full border-r border-slate-800 select-none">
+      {/* Brand / Tenant Logo Header */}
+      <div className="p-5 flex items-center justify-between gap-3 border-b border-slate-700/80">
+        <div className="flex items-center gap-3 min-w-0">
+          {!isSuperAdmin && activeGym?.logo_url ? (
+            <img
+              src={activeGym.logo_url}
+              alt={`${brandTitle} logo`}
+              className="w-10 h-10 rounded-interactive object-cover border border-teal-400/40 bg-white flex-shrink-0"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-interactive bg-gradient-to-br from-[#2563EB] to-[#0F766E] flex items-center justify-center shadow-md flex-shrink-0">
+              {isSuperAdmin ? (
+                <Zap className="w-5 h-5 text-white" />
+              ) : (
+                <span className="text-xs font-extrabold tracking-wider">
+                  {brandTitle.slice(0, 2).toUpperCase()}
+                </span>
+              )}
+            </div>
+          )}
+          <div className="min-w-0">
+            <h2 className="font-bold text-sm tracking-wide text-white truncate">{brandTitle}</h2>
+            <p className="text-[10px] text-teal-300 uppercase tracking-wider font-semibold truncate">
+              {brandSubtitle}
+            </p>
+          </div>
         </div>
-        <div>
-          <h2 className="font-bold text-base tracking-wide text-white">Jovix Gym ERP</h2>
-          <p className="text-[11px] text-teal-300 uppercase tracking-wider font-medium">Multi-Tenant SaaS</p>
-        </div>
+
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          className="lg:hidden text-slate-300 hover:text-white p-1 rounded"
+          aria-label="Close sidebar"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-        <button 
-          onClick={() => setActiveView(isSuperAdmin ? 'super-admin' : 'gym-admin')} 
-          className={getBtnClass(isSuperAdmin ? 'super-admin' : 'gym-admin')}
-        >
-          <LayoutDashboard className="w-5 h-5 text-blue-200" />
-          <span>Dashboard</span>
-        </button>
-
-        {isSuperAdmin && (
-          <button 
-            onClick={() => setActiveView('super-admin')} 
-            className={getBtnClass('super-admin')}
-          >
-            <Building2 className="w-5 h-5 text-teal-300" />
-            <span>Gyms Management</span>
-          </button>
-        )}
-
-        <button 
-          onClick={() => setActiveView('gym-admin')} 
-          className={getBtnClass('gym-admin')}
-        >
-          <Users className="w-5 h-5 text-blue-300" />
-          <span>Members & Trainers</span>
-        </button>
-
-        <button 
-          onClick={() => setActiveView('revenue')} 
-          className={getBtnClass('revenue')}
-        >
-          <DollarSign className="w-5 h-5 text-teal-300" />
-          <span>Revenue & Plans</span>
-        </button>
-
-        <button 
-          onClick={() => setActiveView('system')} 
-          className={getBtnClass('system')}
-        >
-          <Activity className="w-5 h-5 text-blue-300" />
-          <span>System Monitor</span>
-        </button>
-
-        <button 
-          onClick={() => setActiveView('settings')} 
-          className={getBtnClass('settings')}
-        >
-          <Settings className="w-5 h-5 text-slate-400" />
-          <span>Settings</span>
-        </button>
-
-        <button 
-          onClick={() => setActiveView('logs')} 
-          className={getBtnClass('logs')}
-        >
-          <FileText className="w-5 h-5 text-slate-400" />
-          <span>Audit Logs</span>
-        </button>
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              onClick={onCloseMobile}
+              className={({ isActive }) =>
+                `w-full flex items-center gap-3 px-3.5 py-2.5 rounded-interactive text-xs font-semibold transition ${
+                  isActive
+                    ? 'bg-[#2563EB] text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                }`
+              }
+            >
+              <Icon className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </NavLink>
+          );
+        })}
       </nav>
 
-      <div className="p-4 border-t border-slate-700 bg-[#101e30]">
-        <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#0F766E] to-[#2563EB] flex items-center justify-center font-bold text-white text-sm shadow">
-            {currentUser?.email ? currentUser.email[0].toUpperCase() : 'U'}
+      {/* Footer user summary */}
+      <div className="p-4 border-t border-slate-700/80 bg-[#0d1929]">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#0F766E] to-[#2563EB] flex items-center justify-center font-bold text-white text-xs shadow flex-shrink-0">
+            {(currentUser?.full_name || currentUser?.email || 'U').slice(0, 2).toUpperCase()}
           </div>
-          <div className="overflow-hidden">
-            <p className="text-xs font-bold text-white truncate">{currentUser?.email || 'user@jovix.com'}</p>
-            <p className="text-[10px] text-teal-300 truncate">{isSuperAdmin ? 'Super Administrator' : 'Gym Administrator'}</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-white truncate">
+              {currentUser?.full_name || currentUser?.email}
+            </p>
+            <p className="text-[10px] text-teal-300 font-medium truncate">
+              {role?.replace('_', ' ')}
+            </p>
           </div>
-          <button 
-            onClick={onLogout}
-            className="ml-auto text-slate-400 hover:text-white transition"
-            title="Logout"
+          <button
+            type="button"
+            onClick={logout}
+            className="text-slate-400 hover:text-white p-1.5 rounded-interactive hover:bg-white/10 transition"
+            title="Sign out"
+            aria-label="Sign out"
           >
             <LogOut className="w-4 h-4" />
           </button>
         </div>
       </div>
     </aside>
+  );
+
+  return (
+    <>
+      <div className="hidden lg:block flex-shrink-0">{content}</div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-[1px]"
+            onClick={onCloseMobile}
+          />
+          <div className="relative z-10 h-full">{content}</div>
+        </div>
+      )}
+    </>
   );
 }
