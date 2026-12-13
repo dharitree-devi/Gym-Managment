@@ -16,6 +16,8 @@ import AttendancePage from './pages/AttendancePage';
 import SystemMonitor from './pages/SystemMonitor';
 import SettingsView from './pages/SettingsView';
 import AuditLogsView from './pages/AuditLogsView';
+import TrainerDashboard from './pages/trainer/TrainerDashboard';
+import TrainerMembers from './pages/trainer/TrainerMembers';
 import { UnauthorizedPage, ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 
 function RootRedirect() {
@@ -70,6 +72,19 @@ export default function App() {
               <Route path="attendance" element={<AttendancePage />} />
               <Route path="logs" element={<AuditLogsView />} />
               <Route path="settings" element={<SettingsView />} />
+            </Route>
+
+            {/* Trainer Routes */}
+            <Route
+              path="/trainer"
+              element={
+                <ProtectedRoute allowedRoles={['TRAINER']}>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<TrainerDashboard />} />
+              <Route path="members" element={<TrainerMembers />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

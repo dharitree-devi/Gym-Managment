@@ -41,6 +41,10 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
       { to: '/gym-admin/logs', label: 'Gym Activity Logs', icon: FileText },
       { to: '/gym-admin/settings', label: 'Gym Profile & Logo', icon: Settings },
     ],
+    TRAINER: [
+      { to: '/trainer', label: 'Trainer Overview', icon: LayoutDashboard, end: true },
+      { to: '/trainer/members', label: 'My Members', icon: Users },
+    ],
   };
 
   const navItems = navItemsByRole[role] || [];
