@@ -9,6 +9,8 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.gym import Gym
+    from app.models.member import Member
+    from app.models.trainer import Trainer
 
 
 class UserRole(str, PyEnum):
@@ -56,6 +58,12 @@ class User(Base):
 
     # Relationships
     gym: Mapped["Gym | None"] = relationship(back_populates="users")
+    member_profile: Mapped["Member | None"] = relationship(
+        back_populates="user", uselist=False
+    )
+    trainer_profile: Mapped["Trainer | None"] = relationship(
+        back_populates="user", uselist=False
+    )
 
     @property
     def is_super_admin(self) -> bool:
