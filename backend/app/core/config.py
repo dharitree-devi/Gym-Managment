@@ -31,6 +31,11 @@ class Settings(BaseSettings):
         """Split the comma-separated CORS origins into a list."""
         return [origin.strip() for origin in self.BACKEND_CORS_ORIGINS.split(",") if origin.strip()]
 
+    # File storage for gym logos
+    UPLOAD_DIR: str = "uploads"
+    MAX_LOGO_SIZE_MB: int = 2
+    ALLOWED_LOGO_TYPES: list[str] = ["image/jpeg", "image/png", "image/webp"]
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 
