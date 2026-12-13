@@ -35,6 +35,16 @@ export const DEMO_ACCOUNTS = [
     phone: '+91 98765 22201',
     is_active: true,
   },
+  {
+    id: 4,
+    email: import.meta.env.VITE_TRAINER_EMAIL || 'trainer@gympro.com',
+    password: import.meta.env.VITE_TRAINER_PASSWORD || 'Trainer123!',
+    full_name: 'Coach Arjun Mehta',
+    role: 'TRAINER',
+    gym_id: 1,
+    phone: '+91 98765 33301',
+    is_active: true,
+  },
 ];
 
 export const INITIAL_GYMS = [
