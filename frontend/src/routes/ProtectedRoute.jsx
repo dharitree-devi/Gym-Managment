@@ -11,6 +11,8 @@ export function getDefaultRouteForRole(role) {
       return '/gym-admin';
     case 'TRAINER':
       return '/trainer';
+    case 'CUSTOMER':
+      return '/customer';
     default:
       return '/forbidden';
   }

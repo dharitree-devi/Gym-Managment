@@ -16,6 +16,7 @@ import {
   UserCog,
   TrendingUp,
   Apple,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -48,6 +49,15 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
       { to: '/trainer/workouts', label: 'Workout Plans', icon: Dumbbell },
       { to: '/trainer/diets', label: 'Diet Plans', icon: Apple },
       { to: '/trainer/progress', label: 'Track Progress', icon: TrendingUp },
+    ],
+    CUSTOMER: [
+      { to: '/customer', label: 'My Overview', icon: LayoutDashboard, end: true },
+      { to: '/customer/workouts', label: 'My Workouts', icon: Dumbbell },
+      { to: '/customer/diets', label: 'My Diet Plan', icon: Apple },
+      { to: '/customer/progress', label: 'Track Progress', icon: TrendingUp },
+      { to: '/customer/attendance', label: 'QR Check-In', icon: QrCode },
+      { to: '/customer/notifications', label: 'Notifications', icon: Bell },
+      { to: '/customer/membership', label: 'Membership & Payments', icon: CreditCard },
     ],
   };
 

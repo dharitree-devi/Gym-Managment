@@ -45,6 +45,17 @@ export const DEMO_ACCOUNTS = [
     phone: '+91 98765 33301',
     is_active: true,
   },
+  {
+    id: 5,
+    email: 'member@gympro.com',
+    password: 'Customer123!',
+    full_name: 'Rahul Sharma',
+    role: 'CUSTOMER',
+    gym_id: 1,
+    phone: '+91 98765 44401',
+    is_active: true,
+  },
+  },
 ];
 
 export const INITIAL_GYMS = [

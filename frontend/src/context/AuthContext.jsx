@@ -155,6 +155,14 @@ export function AuthProvider({ children }) {
             ...notifRes.value.data,
           ]);
         }
+      } else if (user.role === 'CUSTOMER') {
+        const notifRes = await notificationsApi.list();
+        if (Array.isArray(notifRes.data)) {
+          setNotifications((prev) => [
+            ...prev.filter((n) => !(n.gym_id === user.gym_id && n.user_id === user.id)),
+            ...notifRes.data,
+          ]);
+        }
       }
     } catch {
       // Non-fatal: partial sync keeps UI usable
@@ -293,6 +301,11 @@ export function AuthProvider({ children }) {
   const tenantNotifications = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.role === 'SUPER_ADMIN') return notifications;
+    if (currentUser.role === 'CUSTOMER') {
+      return notifications.filter(
+        (n) => n.gym_id === currentUser.gym_id && n.user_id === currentUser.id
+      );
+    }
     return notifications.filter((n) => n.gym_id === currentUser.gym_id);
   }, [currentUser, notifications]);
 
@@ -817,39 +830,86 @@ export function AuthProvider({ children }) {
     [apiMode, appendAuditLog]
   );
 
+  const refreshNotifications = useCallback(async () => {
+    if (apiMode !== 'live' || !currentUser) return [];
+    const res = await notificationsApi.list();
+    const list = Array.isArray(res.data) ? res.data : [];
+    setNotifications((prev) =>
+      currentUser.role === 'CUSTOMER'
+        ? [
+            ...prev.filter(
+              (n) => !(n.gym_id === currentUser.gym_id && n.user_id === currentUser.id)
+            ),
+            ...list,
+          ]
+        : [
+            ...prev.filter((n) => n.gym_id !== currentUser.gym_id),
+            ...list,
+          ]
+    );
+    return list;
+  }, [apiMode, currentUser]);
+
   const markNotificationRead = useCallback(
     async (id) => {
+      const isCustomer = currentUser?.role === 'CUSTOMER';
+      let updatedRecord = null;
       if (apiMode === 'live') {
         try {
-          await notificationsApi.markRead(id);
-        } catch {
-          // ignore non-fatal
+          const res = await notificationsApi.markRead(id);
+          updatedRecord = res?.data || null;
+        } catch (err) {
+          if (isCustomer) {
+            return { ok: false, error: err };
+          }
+          // ignore non-fatal for existing callers
         }
       }
       const now = new Date().toISOString();
       setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: true, read_at: n.read_at || now } : n))
+        prev.map((n) => {
+          if (n.id !== id) return n;
+          if (
+            isCustomer &&
+            (n.gym_id !== currentUser?.gym_id || n.user_id !== currentUser?.id)
+          ) {
+            return n;
+          }
+          return {
+            ...n,
+            ...(updatedRecord || {}),
+            is_read: true,
+            read_at: updatedRecord?.read_at || n.read_at || now,
+          };
+        })
       );
+      return { ok: true };
     },
-    [apiMode]
+    [apiMode, currentUser]
   );
 
   const markAllNotificationsRead = useCallback(async () => {
+    const isCustomer = currentUser?.role === 'CUSTOMER';
     if (apiMode === 'live') {
       try {
         await notificationsApi.markAllRead();
-      } catch {
-        // ignore non-fatal
+      } catch (err) {
+        if (isCustomer) {
+          return { ok: false, error: err };
+        }
+        // ignore non-fatal for existing callers
       }
     }
     const now = new Date().toISOString();
     setNotifications((prev) =>
-      prev.map((n) =>
-        currentUser?.role === 'SUPER_ADMIN' || n.gym_id === currentUser?.gym_id
-          ? { ...n, is_read: true, read_at: n.read_at || now }
-          : n
-      )
+      prev.map((n) => {
+        const shouldMark = isCustomer
+          ? n.gym_id === currentUser?.gym_id && n.user_id === currentUser?.id
+          : currentUser?.role === 'SUPER_ADMIN' || n.gym_id === currentUser?.gym_id;
+        return shouldMark ? { ...n, is_read: true, read_at: n.read_at || now } : n;
+      })
     );
+    return { ok: true };
   }, [apiMode, currentUser]);
 
   const value = {
@@ -892,6 +952,7 @@ export function AuthProvider({ children }) {
     generateMemberQrToken,
     checkInWithQrToken,
     checkOutAttendance,
+    refreshNotifications,
     markNotificationRead,
     markAllNotificationsRead,
   };
