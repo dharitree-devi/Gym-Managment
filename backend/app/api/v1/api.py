@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    attendance,
     auth,
     gyms,
     members,
@@ -38,3 +39,4 @@ api_router.include_router(
     tags=["email-logs"],
 )
 api_router.include_router(payments.router, prefix="/payments", tags=["payments"])
+api_router.include_router(attendance.router, prefix="/attendance", tags=["attendance"])

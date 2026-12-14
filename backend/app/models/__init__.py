@@ -1,3 +1,4 @@
+from app.models.attendance import AttendanceRecord, AttendanceStatus
 from app.models.gym import Gym
 from app.models.member import Member
 from app.models.membership import (
@@ -24,6 +25,8 @@ from app.models.trainer import Trainer
 from app.models.user import User, UserRole
 
 __all__ = [
+    "AttendanceRecord",
+    "AttendanceStatus",
     "EmailLog",
     "EmailStatus",
     "Gym",

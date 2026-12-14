@@ -11,6 +11,8 @@ EXPECTED_DOMAIN_PATHS = [
     "/api/v1/payments/manual",
     "/api/v1/payments/online/checkout",
     "/api/v1/payments/online/webhook",
+    "/api/v1/attendance/qr-token",
+    "/api/v1/attendance/check-in",
     "/api/v1/notifications/",
     "/api/v1/email-logs/",
 ]
@@ -23,6 +25,8 @@ DOMAIN_REQUEST_SCHEMAS = [
     "TrainerAssignmentCreate",
     "ManualPaymentCreate",
     "OnlineCheckoutCreate",
+    "QRTokenRequest",
+    "AttendanceCheckInRequest",
     "NotificationCreate",
     "EmailSendRequest",
 ]
