@@ -19,6 +19,8 @@ import AuditLogsView from './pages/AuditLogsView';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
 import TrainerMembers from './pages/trainer/TrainerMembers';
 import TrainerDietPlans from './pages/trainer/TrainerDietPlans';
+import TrainerWorkoutPlans from './pages/trainer/TrainerWorkoutPlans';
+import TrainerProgress from './pages/trainer/TrainerProgress';
 import { UnauthorizedPage, ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 
 function RootRedirect() {
@@ -86,7 +88,9 @@ export default function App() {
             >
               <Route index element={<TrainerDashboard />} />
               <Route path="members" element={<TrainerMembers />} />
+              <Route path="workouts" element={<TrainerWorkoutPlans />} />
               <Route path="diets" element={<TrainerDietPlans />} />
+              <Route path="progress" element={<TrainerProgress />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

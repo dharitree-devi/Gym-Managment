@@ -13,7 +13,6 @@ import {
   Info,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
 import { Badge, Button, Card, Input, KpiCard, Table } from '../../components/ui';
 
 /**
@@ -107,7 +106,6 @@ const DEMO_RECENT_ATTENDANCE = [
 
 export default function TrainerDashboard() {
   const { currentUser, activeGym, searchQuery } = useAuth();
-  const toast = useToast();
   const navigate = useNavigate();
   const [localSearch, setLocalSearch] = useState('');
 
@@ -124,13 +122,6 @@ export default function TrainerDashboard() {
       );
     });
   }, [combinedQuery]);
-
-  const handlePendingAction = (moduleName) => {
-    toast.info(
-      `${moduleName} view will be connected in the next Trainer Dashboard step.`,
-      'Coming Next'
-    );
-  };
 
   const activityColumns = [
     {
@@ -208,7 +199,7 @@ export default function TrainerDashboard() {
           <Button
             variant="teal"
             icon={Dumbbell}
-            onClick={() => handlePendingAction('Manage Workouts')}
+            onClick={() => navigate('/trainer/workouts')}
           >
             Manage Workouts
           </Button>
@@ -242,7 +233,7 @@ export default function TrainerDashboard() {
           trendTone="neutral"
           icon={Dumbbell}
           accent="teal"
-          onClick={() => handlePendingAction('Manage Workouts')}
+          onClick={() => navigate('/trainer/workouts')}
         />
         <KpiCard
           label="Active Diet Plans"
@@ -282,7 +273,7 @@ export default function TrainerDashboard() {
               variant="primary"
               icon={Dumbbell}
               className="justify-start w-full"
-              onClick={() => handlePendingAction('Manage Workouts')}
+              onClick={() => navigate('/trainer/workouts')}
             >
               Manage Workouts
             </Button>
@@ -298,7 +289,7 @@ export default function TrainerDashboard() {
               variant="navy"
               icon={TrendingUp}
               className="justify-start w-full"
-              onClick={() => handlePendingAction('Track Progress')}
+              onClick={() => navigate('/trainer/progress')}
             >
               Track Progress
             </Button>

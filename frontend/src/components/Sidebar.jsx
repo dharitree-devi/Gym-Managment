@@ -45,7 +45,9 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
     TRAINER: [
       { to: '/trainer', label: 'Trainer Overview', icon: LayoutDashboard, end: true },
       { to: '/trainer/members', label: 'My Members', icon: Users },
+      { to: '/trainer/workouts', label: 'Workout Plans', icon: Dumbbell },
       { to: '/trainer/diets', label: 'Diet Plans', icon: Apple },
+      { to: '/trainer/progress', label: 'Track Progress', icon: TrendingUp },
     ],
   };
 
