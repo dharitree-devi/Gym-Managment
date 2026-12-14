@@ -55,7 +55,6 @@ export const DEMO_ACCOUNTS = [
     phone: '+91 98765 44401',
     is_active: true,
   },
-  },
 ];
 
 export const INITIAL_GYMS = [
