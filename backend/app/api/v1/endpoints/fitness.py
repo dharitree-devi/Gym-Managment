@@ -533,18 +533,28 @@ def create_progress_log(
 ) -> Any:
     """Record a progress entry (GYM_ADMIN, assigned TRAINER, or owning CUSTOMER)."""
     gym_id = deps.require_gym_id(current_user)
+    if log_in.member_id is None:
+        if current_user.role != UserRole.CUSTOMER.value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="member_id is required for staff progress entries",
+            )
+        target_member_id = deps.get_current_member(current_user=current_user, db=db).id
+    else:
+        target_member_id = log_in.member_id
+
     _authorize_member_access(
         db,
         current_user,
         gym_id,
-        log_in.member_id,
+        target_member_id,
         write=True,
         allow_customer_write=True,
     )
 
     entry = ProgressLog(
         gym_id=gym_id,
-        member_id=log_in.member_id,
+        member_id=target_member_id,
         recorded_by_user_id=current_user.id,
         logged_at=ensure_utc(log_in.logged_at) or utcnow(),
         weight_kg=log_in.weight_kg,
