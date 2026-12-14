@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     QR_TOKEN_EXPIRE_SECONDS: int = 300
 
     # CORS origins the frontend is allowed to call (comma-separated in .env)
-    BACKEND_CORS_ORIGINS: str = "http://localhost:5173"
+    BACKEND_CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
 
     @property
     def cors_origins_list(self) -> list[str]:
