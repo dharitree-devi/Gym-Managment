@@ -12,6 +12,13 @@ from app.models.notification import (
     Notification,
     NotificationCategory,
 )
+from app.models.payment import (
+    Payment,
+    PaymentMethod,
+    PaymentSource,
+    PaymentStatus,
+    WebhookEvent,
+)
 from app.models.token_blocklist import TokenBlocklist
 from app.models.trainer import Trainer
 from app.models.user import User, UserRole
@@ -26,9 +33,14 @@ __all__ = [
     "MembershipStatus",
     "Notification",
     "NotificationCategory",
+    "Payment",
+    "PaymentMethod",
+    "PaymentSource",
+    "PaymentStatus",
     "TokenBlocklist",
     "Trainer",
     "TrainerAssignment",
     "User",
     "UserRole",
+    "WebhookEvent",
 ]
