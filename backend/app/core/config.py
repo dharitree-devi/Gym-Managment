@@ -14,14 +14,15 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Gym Management System"
     API_V1_STR: str = "/api/v1"
 
-    # Database (PostgreSQL via psycopg2)
-    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/gym_management"
+    # Database (PostgreSQL via psycopg v3)
+    DATABASE_URL: str = "postgresql+psycopg://postgres:postgres@localhost:5432/gym_management"
 
     # Security / JWT
     SECRET_KEY: str = "change-me-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    QR_TOKEN_EXPIRE_SECONDS: int = 300
 
     # CORS origins the frontend is allowed to call (comma-separated in .env)
     BACKEND_CORS_ORIGINS: str = "http://localhost:5173"
@@ -35,6 +36,19 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads"
     MAX_LOGO_SIZE_MB: int = 2
     ALLOWED_LOGO_TYPES: list[str] = ["image/jpeg", "image/png", "image/webp"]
+
+    # Email service ("log" for dev/test logging, "smtp" for live SMTP relay)
+    EMAIL_PROVIDER: str = "log"
+    EMAIL_FROM: str = "noreply@jovixgym.local"
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_USE_TLS: bool = True
+
+    # Online payment gateway sandbox
+    PAYMENT_GATEWAY_PROVIDER: str = "sandbox"
+    PAYMENT_WEBHOOK_SECRET: str = "change-me-webhook-secret"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

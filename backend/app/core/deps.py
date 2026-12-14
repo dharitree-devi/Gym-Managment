@@ -9,6 +9,9 @@ from app.core.config import settings
 from app.core.security import decode_token
 from app.db.session import SessionLocal, get_db
 from app.models.gym import Gym
+from app.models.member import Member
+from app.models.membership import TrainerAssignment
+from app.models.trainer import Trainer
 from app.models.user import User, UserRole
 
 oauth2_scheme = OAuth2PasswordBearer(
@@ -124,3 +127,95 @@ def validate_gym_ownership(
         )
 
     return current_user
+
+
+def require_gym_id(current_user: User = Depends(get_current_user)) -> int:
+    """Resolve the non-null gym_id for the authenticated user.
+
+    Rejects platform-level SUPER_ADMIN accounts on gym-scoped write endpoints
+    that require an explicit tenant gym_id.
+    """
+    if current_user.gym_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Gym context is required for this operation",
+        )
+    return current_user.gym_id
+
+
+def get_current_member(
+    current_user: User = Depends(require_customer),
+    db: Session = Depends(get_db),
+) -> Member:
+    """Resolve the active Member profile for an authenticated CUSTOMER."""
+    if current_user.gym_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Customer must belong to a gym",
+        )
+    member = (
+        db.query(Member)
+        .filter(Member.user_id == current_user.id, Member.gym_id == current_user.gym_id)
+        .first()
+    )
+    if not member:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Member profile not found",
+        )
+    if not member.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Member profile is inactive",
+        )
+    return member
+
+
+def get_current_trainer(
+    current_user: User = Depends(require_trainer),
+    db: Session = Depends(get_db),
+) -> Trainer:
+    """Resolve the active Trainer profile for an authenticated TRAINER."""
+    if current_user.gym_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Trainer must belong to a gym",
+        )
+    trainer = (
+        db.query(Trainer)
+        .filter(Trainer.user_id == current_user.id, Trainer.gym_id == current_user.gym_id)
+        .first()
+    )
+    if not trainer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trainer profile not found",
+        )
+    if not trainer.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Trainer profile is inactive",
+        )
+    return trainer
+
+
+def ensure_active_trainer_assignment(
+    db: Session, gym_id: int, trainer_id: int, member_id: int
+) -> TrainerAssignment:
+    """Verify an active TrainerAssignment exists between trainer and member in gym_id."""
+    assignment = (
+        db.query(TrainerAssignment)
+        .filter(
+            TrainerAssignment.gym_id == gym_id,
+            TrainerAssignment.trainer_id == trainer_id,
+            TrainerAssignment.member_id == member_id,
+            TrainerAssignment.is_active.is_(True),
+        )
+        .first()
+    )
+    if not assignment:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Trainer is not actively assigned to this member",
+        )
+    return assignment
