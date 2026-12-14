@@ -7,6 +7,9 @@ EXPECTED_DOMAIN_PATHS = [
     "/api/v1/membership-plans/",
     "/api/v1/memberships/",
     "/api/v1/trainer-assignments/",
+    "/api/v1/workouts/",
+    "/api/v1/diets/",
+    "/api/v1/progress/",
     "/api/v1/notifications/",
     "/api/v1/email-logs/",
 ]
@@ -17,6 +20,11 @@ DOMAIN_REQUEST_SCHEMAS = [
     "MembershipCreate",
     "MembershipRenew",
     "TrainerAssignmentCreate",
+    "WorkoutPlanCreate",
+    "WorkoutExerciseCreate",
+    "DietPlanCreate",
+    "DietMealCreate",
+    "ProgressLogCreate",
     "NotificationCreate",
     "EmailSendRequest",
 ]

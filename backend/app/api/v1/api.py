@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     auth,
+    fitness,
     gyms,
     members,
     memberships,
@@ -35,4 +36,11 @@ api_router.include_router(
     notifications.email_logs_router,
     prefix="/email-logs",
     tags=["email-logs"],
+)
+api_router.include_router(
+    fitness.workouts_router, prefix="/workouts", tags=["workouts"]
+)
+api_router.include_router(fitness.diets_router, prefix="/diets", tags=["diets"])
+api_router.include_router(
+    fitness.progress_router, prefix="/progress", tags=["progress"]
 )
