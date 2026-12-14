@@ -1,4 +1,11 @@
 from app.models.attendance import AttendanceRecord, AttendanceStatus
+from app.models.fitness import (
+    DietMeal,
+    DietPlan,
+    ProgressLog,
+    WorkoutExercise,
+    WorkoutPlan,
+)
 from app.models.gym import Gym
 from app.models.member import Member
 from app.models.membership import (
@@ -27,6 +34,8 @@ from app.models.user import User, UserRole
 __all__ = [
     "AttendanceRecord",
     "AttendanceStatus",
+    "DietMeal",
+    "DietPlan",
     "EmailLog",
     "EmailStatus",
     "Gym",
@@ -40,10 +49,13 @@ __all__ = [
     "PaymentMethod",
     "PaymentSource",
     "PaymentStatus",
+    "ProgressLog",
     "TokenBlocklist",
     "Trainer",
     "TrainerAssignment",
     "User",
     "UserRole",
     "WebhookEvent",
+    "WorkoutExercise",
+    "WorkoutPlan",
 ]
