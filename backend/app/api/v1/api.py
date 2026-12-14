@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     members,
     memberships,
     notifications,
+    payments,
     trainers,
 )
 
@@ -36,3 +37,4 @@ api_router.include_router(
     prefix="/email-logs",
     tags=["email-logs"],
 )
+api_router.include_router(payments.router, prefix="/payments", tags=["payments"])

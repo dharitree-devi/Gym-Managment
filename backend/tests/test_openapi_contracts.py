@@ -1,12 +1,16 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.schemas.payment import OnlineWebhookPayload
 
 
 EXPECTED_DOMAIN_PATHS = [
     "/api/v1/membership-plans/",
     "/api/v1/memberships/",
     "/api/v1/trainer-assignments/",
+    "/api/v1/payments/manual",
+    "/api/v1/payments/online/checkout",
+    "/api/v1/payments/online/webhook",
     "/api/v1/notifications/",
     "/api/v1/email-logs/",
 ]
@@ -17,6 +21,8 @@ DOMAIN_REQUEST_SCHEMAS = [
     "MembershipCreate",
     "MembershipRenew",
     "TrainerAssignmentCreate",
+    "ManualPaymentCreate",
+    "OnlineCheckoutCreate",
     "NotificationCreate",
     "EmailSendRequest",
 ]
@@ -40,3 +46,5 @@ def test_openapi_schema_mounts_all_domains_and_never_accepts_client_gym_id(
         assert "gym_id" not in props, (
             f"Security violation: request schema {schema_name} must not accept client gym_id"
         )
+
+    assert "gym_id" not in OnlineWebhookPayload.model_fields
