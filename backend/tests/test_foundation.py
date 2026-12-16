@@ -6,10 +6,11 @@ from tests.conftest import make_auth_headers
 
 
 def test_health_check(client: TestClient) -> None:
-    response = client.get("/health")
+    response = client.get("/health", headers={"Origin": "http://localhost:3000"})
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
 
 
 def test_auth_login_refresh_rotation_and_logout(

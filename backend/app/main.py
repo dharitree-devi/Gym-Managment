@@ -15,7 +15,7 @@ app = FastAPI(
 # Global handler for AppException raised anywhere in the app.
 app.add_exception_handler(AppException, app_exception_handler)
 
-# CORS — allows the Vite frontend (localhost:3000) to call this API.
+# CORS — allows the Vite frontend (localhost:3000 / localhost:5173) to call this API.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
