@@ -65,9 +65,10 @@ BACKEND_CORS_ORIGINS=http://localhost:3000
 ### 2. Frontend (`frontend/.env`)
 Copy `frontend/.env.example` to `frontend/.env` and configure:
 ```env
-VITE_API_BASE_URL=http://localhost:8000/api/v1
+VITE_API_BASE_URL=/api/v1
 VITE_APP_ENV=development
 ```
+The Vite development server proxies `/api` to `http://localhost:8000`. For production, either set `VITE_API_BASE_URL` to the deployed backend URL ending in `/api/v1` at build time, or configure the frontend host to reverse-proxy `/api` to the backend. The Vite proxy only runs in development; do not use `localhost` as the API host in a production build.
 
 ---
 
