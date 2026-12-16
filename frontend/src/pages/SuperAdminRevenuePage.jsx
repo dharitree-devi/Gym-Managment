@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { IndianRupee, Download, TrendingUp, CreditCard, Building2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button, Card, KpiCard, Table } from '../components/ui';
+import { Badge, Button, Card, HeroBanner, KpiCard, Table } from '../components/ui';
 
 export default function SuperAdminRevenuePage() {
   const { gyms, members, allPayments } = useAuth();
@@ -102,17 +102,19 @@ export default function SuperAdminRevenuePage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#14263D]">Platform Revenue Summary</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Aggregate payment volume across all gym tenants (read-only SaaS telemetry)
-          </p>
-        </div>
-        <Button variant="secondary" icon={Download} onClick={handleExportCsv}>
-          Export Summary CSV
-        </Button>
-      </div>
+      <HeroBanner
+        compact
+        imageSrc="/images/fitness-studio.jpg"
+        imageAlt="Platform Revenue Analytics"
+        badge={<Badge tone="info" dot>SaaS Telemetry</Badge>}
+        title="Platform Revenue Summary"
+        subtitle="Aggregate payment volume across all gym tenants and payment channels."
+        actions={
+          <Button variant="secondary" icon={Download} onClick={handleExportCsv}>
+            Export Summary CSV
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <KpiCard

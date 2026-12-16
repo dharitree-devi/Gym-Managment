@@ -16,8 +16,14 @@ import {
 } from 'lucide-react';
 import { useAuth, validateLogoFile } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button, Card, Input, Modal, Select, Table } from '../components/ui';
+import { Badge, Button, Card, HeroBanner, Input, Modal, Select, Table } from '../components/ui';
 import CreateGymModal from '../components/CreateGymModal';
+
+const GYM_COVER_IMAGES = [
+  '/images/gym-hero-banner.jpg',
+  '/images/fitness-studio.jpg',
+  '/images/gym-reception.jpg',
+];
 
 export default function SuperAdminGymsPage() {
   const { gyms, gymOwners, members, searchQuery, updateGym, uploadGymLogo } = useAuth();
@@ -212,42 +218,43 @@ export default function SuperAdminGymsPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#14263D]">Gyms &amp; Tenants Directory</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Onboard gyms, upload tenant logos, edit contact profiles, and control tenant activation
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <div className="inline-flex rounded-interactive border border-[#E2E8F0] bg-white p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded text-xs ${
-                viewMode === 'table' ? 'bg-[#14263D] text-white' : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="Table view"
-            >
-              <List className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('cards')}
-              className={`p-1.5 rounded text-xs ${
-                viewMode === 'cards' ? 'bg-[#14263D] text-white' : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="Card grid view"
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-          </div>
-          <Button variant="primary" icon={Plus} onClick={() => setIsCreateOpen(true)}>
-            Create Gym &amp; Owner
-          </Button>
-        </div>
-      </div>
+      <HeroBanner
+        compact
+        imageSrc="/images/gym-reception.jpg"
+        imageAlt="Gym Tenants Directory"
+        badge={<Badge tone="info" dot>Tenant Lifecycle</Badge>}
+        title="Gyms & Tenants Directory"
+        subtitle="Onboard gyms, upload tenant logos, edit contact profiles, and control tenant activation."
+        actions={
+          <>
+            <div className="inline-flex rounded-interactive border border-white/20 bg-white/10 p-0.5 backdrop-blur-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`p-1.5 rounded text-xs transition ${
+                  viewMode === 'table' ? 'bg-white text-[#14263D]' : 'text-slate-200 hover:text-white'
+                }`}
+                title="Table view"
+              >
+                <List className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={`p-1.5 rounded text-xs transition ${
+                  viewMode === 'cards' ? 'bg-white text-[#14263D]' : 'text-slate-200 hover:text-white'
+                }`}
+                title="Card grid view"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+            </div>
+            <Button variant="primary" icon={Plus} onClick={() => setIsCreateOpen(true)}>
+              Create Gym &amp; Owner
+            </Button>
+          </>
+        }
+      />
 
       {/* Filters Toolbar */}
       <Card>
@@ -296,60 +303,72 @@ export default function SuperAdminGymsPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredGyms.map((gym) => {
+          {filteredGyms.map((gym, idx) => {
             const memberCount = members.filter((m) => m.gym_id === gym.id).length;
+            const coverImg = GYM_COVER_IMAGES[idx % GYM_COVER_IMAGES.length];
             return (
               <div
                 key={gym.id}
-                className="bg-white rounded-card border border-[#E2E8F0] p-5 shadow-xs flex flex-col justify-between gap-4"
+                className="bg-white rounded-card border border-[#E2E8F0] shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
               >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
+                <div>
+                  <div className="relative h-28 bg-[#14263D] overflow-hidden">
+                    <img
+                      src={coverImg}
+                      alt={gym.name}
+                      className="w-full h-full object-cover opacity-75"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#14263D]/90 via-[#14263D]/30 to-transparent" />
+                    <div className="absolute top-3 right-3">
+                      <Badge tone={gym.is_active ? 'success' : 'danger'} dot>
+                        {gym.is_active ? 'Active' : 'Suspended'}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="px-5 pb-4 -mt-7 relative z-10 space-y-3">
+                    <div className="flex items-end gap-3">
                       {gym.logo_url ? (
                         <img
                           src={gym.logo_url}
                           alt={gym.name}
-                          className="w-12 h-12 rounded-interactive object-cover border border-[#E2E8F0] flex-shrink-0"
+                          className="w-14 h-14 rounded-card object-cover border-2 border-white bg-white shadow-md flex-shrink-0"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-interactive bg-[#14263D] text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                        <div className="w-14 h-14 rounded-card bg-[#14263D] border-2 border-white text-white flex items-center justify-center font-bold text-sm shadow-md flex-shrink-0">
                           {gym.name.slice(0, 2).toUpperCase()}
                         </div>
                       )}
-                      <div className="min-w-0">
+                      <div className="min-w-0 pt-2">
                         <h3 className="font-bold text-sm text-[#14263D] truncate">{gym.name}</h3>
                         <p className="text-[11px] font-mono text-slate-400 truncate">
                           {gym.slug || `gym-${gym.id}`}
                         </p>
                       </div>
                     </div>
-                    <Badge tone={gym.is_active ? 'success' : 'danger'} dot>
-                      {gym.is_active ? 'Active' : 'Suspended'}
-                    </Badge>
-                  </div>
 
-                  <div className="space-y-1.5 text-xs text-slate-600 pt-2 border-t border-[#E2E8F0]">
-                    <p className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span className="truncate">{gym.address || 'No address'}</span>
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span className="truncate">{gym.contact_email || '—'}</span>
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span>{gym.contact_phone || '—'}</span>
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <Users className="w-3.5 h-3.5 text-[#0F766E] flex-shrink-0" />
-                      <span className="font-semibold text-[#14263D]">{memberCount} members</span>
-                    </p>
+                    <div className="space-y-1.5 text-xs text-slate-600 pt-2 border-t border-[#E2E8F0]">
+                      <p className="flex items-center gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                        <span className="truncate">{gym.address || 'No address'}</span>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                        <span className="truncate">{gym.contact_email || '—'}</span>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                        <span>{gym.contact_phone || '—'}</span>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Users className="w-3.5 h-3.5 text-[#0F766E] flex-shrink-0" />
+                        <span className="font-semibold text-[#14263D]">{memberCount} members</span>
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E2E8F0]">
+                <div className="flex items-center justify-between gap-2 px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0]">
                   <Button size="sm" variant="secondary" icon={Eye} onClick={() => setInspectGym(gym)}>
                     Inspect
                   </Button>

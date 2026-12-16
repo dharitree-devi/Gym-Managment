@@ -4,4 +4,7 @@ export { Card, KpiCard } from './Card';
 export { default as Badge } from './Badge';
 export { default as Modal } from './Modal';
 export { default as Table } from './Table';
+export { default as HeroBanner } from './HeroBanner';
+export { default as QrBarcodePass } from './QrBarcodePass';
+export { TrendBarChart, DonutChart } from './Charts';
 export { LoadingState, EmptyState, ErrorState } from './StateViews';

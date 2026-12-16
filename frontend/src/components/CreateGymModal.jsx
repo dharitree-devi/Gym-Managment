@@ -255,7 +255,7 @@ export default function CreateGymModal({ isOpen, onClose }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" loading={submitting}>
-            Create Gym & Owner
+            Create Gym &amp; Owner
           </Button>
         </div>
       </form>

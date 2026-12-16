@@ -93,9 +93,9 @@ export default function Login() {
       <div className="hidden lg:flex lg:w-[52%] relative bg-[#14263D] overflow-hidden items-center justify-center p-14">
         <div className="absolute inset-0 z-0">
           <img
-            src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&auto=format&fit=crop&q=80"
+            src="/images/gym-hero-banner.jpg"
             alt="Gym Management Platform"
-            className="w-full h-full object-cover opacity-20"
+            className="w-full h-full object-cover opacity-25"
           />
           <div className="absolute inset-0 bg-gradient-to-br from-[#14263D] via-[#14263D]/95 to-[#0F766E]/40" />
         </div>

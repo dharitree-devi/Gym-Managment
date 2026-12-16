@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { UserCog, Plus, Search, Power, KeyRound, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button, Card, Input, KpiCard, Modal, Select, Table } from '../components/ui';
+import { Badge, Button, Card, HeroBanner, Input, KpiCard, Modal, Select, Table } from '../components/ui';
 
 export default function SuperAdminOwnersPage() {
   const { gyms, gymOwners, searchQuery, provisionGymOwner, toggleOwnerStatus } = useAuth();
@@ -150,17 +150,19 @@ export default function SuperAdminOwnersPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#14263D]">Gym Owners &amp; Admins</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Provision and manage initial `GYM_ADMIN` accounts via `POST /api/v1/gyms/{'{gym_id}'}/admins`
-          </p>
-        </div>
-        <Button variant="primary" icon={Plus} onClick={() => setIsModalOpen(true)}>
-          Provision Gym Owner
-        </Button>
-      </div>
+      <HeroBanner
+        compact
+        imageSrc="/images/trainer-coach.jpg"
+        imageAlt="Gym Owners and Admins"
+        badge={<Badge tone="teal" dot>Tenant Administration</Badge>}
+        title="Gym Owners & Admins"
+        subtitle="Provision and manage initial GYM_ADMIN owner accounts scoped to each gym tenant."
+        actions={
+          <Button variant="primary" icon={Plus} onClick={() => setIsModalOpen(true)}>
+            Provision Gym Owner
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <KpiCard

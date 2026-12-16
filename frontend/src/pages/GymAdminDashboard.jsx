@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button, Card, Input, KpiCard, Modal, Select, Table } from '../components/ui';
+import { Badge, Button, Card, DonutChart, HeroBanner, Input, KpiCard, Modal, Select, Table, TrendBarChart } from '../components/ui';
 
 const WEEKLY_ATTENDANCE = [
   { day: 'Mon', count: 68 },
@@ -238,54 +238,49 @@ export default function GymAdminDashboard({ membersOnly = false }) {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header — strictly displays authenticated tenant gym */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          {activeGym?.logo_url ? (
-            <img
-              src={activeGym.logo_url}
-              alt={activeGym.name}
-              className="w-12 h-12 rounded-card object-cover border border-[#E2E8F0] bg-white shadow-xs"
-            />
-          ) : (
-            <div className="w-12 h-12 rounded-card bg-[#14263D] text-white flex items-center justify-center font-bold text-sm shadow-xs">
-              {(activeGym?.name || 'JG').slice(0, 2).toUpperCase()}
-            </div>
-          )}
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-bold text-[#14263D]">
-                {membersOnly ? 'Members Directory' : activeGym?.name || 'Gym Dashboard'}
-              </h1>
-              <Badge tone="teal" dot>
-                Tenant Isolated
-              </Badge>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {activeGym?.address || 'Manage your gym members, trainers, memberships, and check-ins'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!membersOnly && (
-            <>
-              <Button variant="secondary" icon={ImageIcon} onClick={() => navigate('/gym-admin/settings')}>
-                Gym Logo
-              </Button>
-              <Button variant="secondary" icon={QrCode} onClick={() => navigate('/gym-admin/attendance')}>
-                Show QR Pass
-              </Button>
-              <Button variant="primary" icon={CreditCard} onClick={() => navigate('/gym-admin/plans')}>
-                Record Payment
-              </Button>
-            </>
-          )}
-          <Button variant="teal" icon={Plus} onClick={openAddModal}>
-            Add Member
-          </Button>
-        </div>
-      </div>
+      {/* Hero Banner — strictly displays authenticated tenant gym */}
+      <HeroBanner
+        compact={membersOnly}
+        imageSrc={membersOnly ? '/images/fitness-studio.jpg' : '/images/gym-hero-banner.jpg'}
+        imageAlt={activeGym?.name || 'Gym Dashboard'}
+        logoUrl={activeGym?.logo_url}
+        logoFallback={(activeGym?.name || 'JG').slice(0, 2).toUpperCase()}
+        badge={<Badge tone="teal" dot>Tenant Isolated Workspace</Badge>}
+        title={membersOnly ? 'Members Directory' : activeGym?.name || 'Gym Dashboard'}
+        subtitle={
+          activeGym?.address ||
+          'Manage your gym members, trainers, memberships, and daily QR check-ins'
+        }
+        meta={
+          <>
+            <span>{activeMembersCount} Active Members</span>
+            <span>·</span>
+            <span>{activeTrainersCount} Trainers</span>
+            <span>·</span>
+            <span>{activeGym?.timezone || 'Asia/Kolkata'}</span>
+          </>
+        }
+        actions={
+          <>
+            {!membersOnly && (
+              <>
+                <Button variant="secondary" icon={ImageIcon} onClick={() => navigate('/gym-admin/settings')}>
+                  Gym Logo
+                </Button>
+                <Button variant="secondary" icon={QrCode} onClick={() => navigate('/gym-admin/attendance')}>
+                  QR Pass
+                </Button>
+                <Button variant="primary" icon={CreditCard} onClick={() => navigate('/gym-admin/plans')}>
+                  Record Payment
+                </Button>
+              </>
+            )}
+            <Button variant="teal" icon={Plus} onClick={openAddModal}>
+              Add Member
+            </Button>
+          </>
+        }
+      />
 
       {!membersOnly && (
         <>
@@ -329,7 +324,7 @@ export default function GymAdminDashboard({ membersOnly = false }) {
             />
           </div>
 
-          {/* Analytics + Watchlist Row */}
+          {/* Analytics + Plan Mix + Watchlist Row */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card
               className="lg:col-span-2"
@@ -337,41 +332,75 @@ export default function GymAdminDashboard({ membersOnly = false }) {
               subtitle="Daily member attendance pulse in your gym timezone"
               action={
                 <Button size="sm" variant="secondary" onClick={() => navigate('/gym-admin/attendance')}>
-                  Open Attendance
+                  Open Attendance &amp; QR
                 </Button>
               }
             >
-              <div className="h-44 flex items-end justify-between gap-3 pt-4">
-                {WEEKLY_ATTENDANCE.map((item) => (
-                  <div key={item.day} className="flex-1 flex flex-col items-center gap-2">
-                    <span className="text-[11px] font-bold text-[#14263D]">{item.count}</span>
-                    <div className="w-full max-w-[40px] bg-slate-100 rounded-t-md h-28 flex items-end overflow-hidden">
-                      <div
-                        className="w-full bg-gradient-to-t from-[#14263D] via-[#2563EB] to-[#0F766E] rounded-t-md transition-all"
-                        style={{ height: `${item.count}%` }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-semibold text-slate-500">{item.day}</span>
-                  </div>
-                ))}
-              </div>
+              <TrendBarChart
+                accent="teal"
+                data={WEEKLY_ATTENDANCE.map((item) => ({ label: item.day, value: item.count }))}
+              />
             </Card>
 
             <Card
-              title="Member Attention & Quick Actions"
-              subtitle={`${attentionNeeded.length} members inactive or unassigned`}
+              title="Plan & Membership Mix"
+              subtitle="Distribution across active subscription tiers"
             >
-              <div className="space-y-3">
-                {attentionNeeded.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-4 text-center">
-                    All members are active and assigned.
-                  </p>
-                ) : (
-                  attentionNeeded.slice(0, 3).map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-interactive bg-[#F8FAFC] border border-[#E2E8F0]"
-                    >
+              <DonutChart
+                centerLabel="Members"
+                centerValue={members.length}
+                segments={[
+                  {
+                    label: 'VIP Premium',
+                    value: members.filter((m) => m.membership_plan?.includes('VIP')).length,
+                    color: '#14263D',
+                  },
+                  {
+                    label: 'Standard',
+                    value: members.filter((m) => m.membership_plan?.includes('Standard')).length,
+                    color: '#0F766E',
+                  },
+                  {
+                    label: 'Basic / Other',
+                    value: members.filter(
+                      (m) => !m.membership_plan?.includes('VIP') && !m.membership_plan?.includes('Standard')
+                    ).length,
+                    color: '#2563EB',
+                  },
+                ]}
+              />
+            </Card>
+          </div>
+
+          <Card
+            title="Member Attention & Quick Actions"
+            subtitle={`${attentionNeeded.length} members inactive or unassigned`}
+            action={
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => navigate('/gym-admin/trainers')}>
+                  Trainers
+                </Button>
+                <Button size="sm" variant="secondary" icon={CalendarClock} onClick={() => navigate('/gym-admin/plans')}>
+                  Plans
+                </Button>
+              </div>
+            }
+          >
+            {attentionNeeded.length === 0 ? (
+              <p className="text-xs text-slate-500 py-2 text-center">
+                All members are active and assigned.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {attentionNeeded.slice(0, 3).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-2 p-3 rounded-interactive bg-[#F8FAFC] border border-[#E2E8F0]"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-[#14263D] text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+                        {item.full_name.slice(0, 2).toUpperCase()}
+                      </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-[#14263D] truncate">{item.full_name}</p>
                         <p className="text-[10px] text-slate-500 flex items-center gap-1">
@@ -379,34 +408,15 @@ export default function GymAdminDashboard({ membersOnly = false }) {
                           <span>{!item.is_active ? 'Inactive membership' : 'No trainer assigned'}</span>
                         </p>
                       </div>
-                      <Button size="sm" variant="secondary" onClick={() => openEditModal(item)}>
-                        Manage
-                      </Button>
                     </div>
-                  ))
-                )}
-
-                <div className="pt-2 border-t border-[#E2E8F0] grid grid-cols-2 gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    icon={UserPlus}
-                    onClick={() => navigate('/gym-admin/trainers')}
-                  >
-                    Trainers
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    icon={CalendarClock}
-                    onClick={() => navigate('/gym-admin/plans')}
-                  >
-                    Plans
-                  </Button>
-                </div>
+                    <Button size="sm" variant="secondary" onClick={() => openEditModal(item)}>
+                      Manage
+                    </Button>
+                  </div>
+                ))}
               </div>
-            </Card>
-          </div>
+            )}
+          </Card>
         </>
       )}
 

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button, Card, Input, KpiCard, Modal, Select, Table, Textarea } from '../components/ui';
+import { Badge, Button, Card, DonutChart, HeroBanner, Input, KpiCard, Modal, Select, Table, Textarea } from '../components/ui';
 
 export default function RevenuePlans() {
   const { plans, payments, members, savePlan, recordPayment, refundPayment } = useAuth();
@@ -232,35 +232,37 @@ export default function RevenuePlans() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#14263D]">Membership Plans &amp; Payments</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Configure gym subscription tiers and record Cash, UPI, Card POS, Bank Transfer &amp; Online payments
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <Button variant="secondary" icon={Plus} onClick={openCreatePlan}>
-            New Plan
-          </Button>
-          <Button
-            variant="primary"
-            icon={CreditCard}
-            onClick={() => {
-              setPayForm({
-                member_id: members[0] ? String(members[0].id) : '',
-                plan_name: plans[0]?.name || '',
-                amount: plans[0] ? String(plans[0].price) : '1499',
-                payment_method: 'UPI',
-                reference_no: '',
-              });
-              setPayModalOpen(true);
-            }}
-          >
-            Record Payment
-          </Button>
-        </div>
-      </div>
+      <HeroBanner
+        compact
+        imageSrc="/images/fitness-studio.jpg"
+        imageAlt="Membership Plans and Payments"
+        badge={<Badge tone="info" dot>Billing &amp; Tiers</Badge>}
+        title="Membership Plans & Payments"
+        subtitle="Configure gym subscription tiers and record Cash, UPI, Card POS, Bank Transfer & Online payments."
+        actions={
+          <>
+            <Button variant="secondary" icon={Plus} onClick={openCreatePlan}>
+              New Plan
+            </Button>
+            <Button
+              variant="primary"
+              icon={CreditCard}
+              onClick={() => {
+                setPayForm({
+                  member_id: members[0] ? String(members[0].id) : '',
+                  plan_name: plans[0]?.name || '',
+                  amount: plans[0] ? String(plans[0].price) : '1499',
+                  payment_method: 'UPI',
+                  reference_no: '',
+                });
+                setPayModalOpen(true);
+              }}
+            >
+              Record Payment
+            </Button>
+          </>
+        }
+      />
 
       {/* KPI Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -291,51 +293,86 @@ export default function RevenuePlans() {
 
       {/* Plans Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {plans.map((plan) => (
-          <div
-            key={plan.id}
-            className={`bg-white p-6 rounded-card flex flex-col justify-between relative transition ${
-              plan.popular
-                ? 'border-2 border-[#0F766E] shadow-md'
-                : 'border border-[#E2E8F0] shadow-xs'
-            }`}
-          >
-            {plan.popular && (
-              <span className="absolute -top-3 right-4 bg-[#0F766E] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                POPULAR
-              </span>
-            )}
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h3 className="font-bold text-sm text-[#14263D]">{plan.name}</h3>
-                <Badge tone="neutral">{plan.duration_days} days</Badge>
-              </div>
-              <p className="text-3xl font-extrabold text-[#2563EB] mb-4">
-                ₹{Number(plan.price).toLocaleString('en-IN')}
-                <span className="text-xs text-slate-400 font-normal ml-1">
-                  / {plan.duration_days}d
-                </span>
-              </p>
-              <ul className="text-xs text-slate-600 space-y-2 mb-6">
-                {(plan.features || (plan.description ? plan.description.split(',') : [])).map((f, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#15803D] flex-shrink-0" />
-                    <span>{f.trim()}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <Button
-              variant={plan.popular ? 'teal' : 'navy'}
-              icon={Edit3}
-              className="w-full"
-              onClick={() => openEditPlan(plan)}
+        {plans.map((plan) => {
+          const subscriberCount = members.filter((m) => m.membership_plan === plan.name).length;
+          return (
+            <div
+              key={plan.id}
+              className={`bg-white rounded-card flex flex-col justify-between relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
+                plan.popular
+                  ? 'border-2 border-[#0F766E] shadow-md'
+                  : 'border border-[#E2E8F0] shadow-xs'
+              }`}
             >
-              Edit Plan
-            </Button>
-          </div>
-        ))}
+              <div
+                className={`h-1.5 w-full ${
+                  plan.popular
+                    ? 'bg-gradient-to-r from-[#0F766E] to-[#2563EB]'
+                    : 'bg-gradient-to-r from-[#14263D] to-[#2563EB]'
+                }`}
+              />
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="font-bold text-sm text-[#14263D]">{plan.name}</h3>
+                    {plan.popular ? (
+                      <Badge tone="teal">POPULAR</Badge>
+                    ) : (
+                      <Badge tone="neutral">{plan.duration_days}d</Badge>
+                    )}
+                  </div>
+                  <p className="text-3xl font-extrabold text-[#2563EB] mb-1">
+                    ₹{Number(plan.price).toLocaleString('en-IN')}
+                    <span className="text-xs text-slate-400 font-normal ml-1">
+                      / {plan.duration_days} days
+                    </span>
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#0F766E] mb-4">
+                    {subscriberCount} active subscribers
+                  </p>
+                  <ul className="text-xs text-slate-600 space-y-2 mb-6">
+                    {(plan.features || (plan.description ? plan.description.split(',') : [])).map((f, i) => (
+                      <li key={i} className="flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-[#15803D] flex-shrink-0" />
+                        <span>{f.trim()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Button
+                  variant={plan.popular ? 'teal' : 'navy'}
+                  icon={Edit3}
+                  className="w-full"
+                  onClick={() => openEditPlan(plan)}
+                >
+                  Edit Plan
+                </Button>
+              </div>
+            </div>
+          );
+        })}
       </div>
+
+      {/* Payment Channel Mix Donut */}
+      <Card
+        title="Payment Channel Breakdown"
+        subtitle="Distribution of verified payments across UPI, Cash, and Online channels"
+      >
+        <DonutChart
+          centerLabel="Collected"
+          centerValue={`₹${totalCollected.toLocaleString('en-IN')}`}
+          segments={[
+            { label: 'UPI', value: upiTotal, displayValue: `₹${upiTotal.toLocaleString('en-IN')}`, color: '#0F766E' },
+            { label: 'Cash', value: cashTotal, displayValue: `₹${cashTotal.toLocaleString('en-IN')}`, color: '#2563EB' },
+            {
+              label: 'Card / Online',
+              value: Math.max(0, totalCollected - upiTotal - cashTotal),
+              displayValue: `₹${Math.max(0, totalCollected - upiTotal - cashTotal).toLocaleString('en-IN')}`,
+              color: '#14263D',
+            },
+          ]}
+        />
+      </Card>
 
       {/* Immutable Payment History */}
       <Card

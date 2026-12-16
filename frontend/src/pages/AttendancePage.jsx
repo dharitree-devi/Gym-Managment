@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { QrCode, RefreshCw, Copy, CheckCircle2, Search, ShieldCheck, LogOut } from 'lucide-react';
+import { QrCode, RefreshCw, Copy, CheckCircle2, Search, ShieldCheck, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button, Card, Input, Select, Table } from '../components/ui';
+import { Badge, Button, Card, HeroBanner, Input, KpiCard, QrBarcodePass, Select, Table } from '../components/ui';
 
 export default function AttendancePage() {
   const {
@@ -22,16 +22,36 @@ export default function AttendancePage() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [localSearch, setLocalSearch] = useState('');
 
+  // Auto-generate an initial QR & Barcode pass for the first active member so the pass is visible immediately
+  useEffect(() => {
+    if (issuedTokenData || !members.length) return;
+    const firstActive = members.find((m) => m.is_active);
+    if (!firstActive) return;
+    generateMemberQrToken(firstActive)
+      .then((data) => {
+        setSelectedMemberId(String(firstActive.id));
+        setIssuedTokenData(data);
+        setQrInput(data.qr_token);
+        const diffSec = Math.max(
+          1,
+          Math.round((new Date(data.expires_at).getTime() - Date.now()) / 1000)
+        );
+        setSecondsLeft(diffSec);
+      })
+      .catch(() => {});
+  }, [members, issuedTokenData, generateMemberQrToken]);
+
   useEffect(() => {
     if (!issuedTokenData || secondsLeft <= 0) return;
     const timer = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(timer);
   }, [issuedTokenData, secondsLeft]);
 
-  const handleGenerateToken = async () => {
-    const member = members.find((m) => String(m.id) === String(selectedMemberId));
+  const selectedMember = members.find((m) => String(m.id) === String(selectedMemberId));
+
+  const handleGenerateToken = async (targetMember = selectedMember) => {
     try {
-      const data = await generateMemberQrToken(member);
+      const data = await generateMemberQrToken(targetMember);
       setIssuedTokenData(data);
       setQrInput(data.qr_token);
       const diffSec = Math.max(
@@ -39,7 +59,7 @@ export default function AttendancePage() {
         Math.round((new Date(data.expires_at).getTime() - Date.now()) / 1000)
       );
       setSecondsLeft(diffSec);
-      toast.success(`Issued short-lived QR token for ${member.full_name}.`);
+      toast.success(`Generated scannable QR & Barcode pass for ${targetMember.full_name}.`);
     } catch (err) {
       toast.error(err.message || 'Could not generate QR token.', 'QR Token Rejected');
     }
@@ -61,9 +81,8 @@ export default function AttendancePage() {
       toast.error('Paste or generate a QR token first.');
       return;
     }
-    const member = members.find((m) => String(m.id) === String(selectedMemberId));
     try {
-      const entry = await checkInWithQrToken(qrInput.trim(), member);
+      const entry = await checkInWithQrToken(qrInput.trim(), selectedMember);
       toast.success(`Checked in ${entry.member_name} (#${entry.id}).`, 'Attendance Recorded');
     } catch (err) {
       toast.error(err.message || 'QR verification failed.', 'Check-In Rejected');
@@ -88,14 +107,22 @@ export default function AttendancePage() {
     });
   }, [attendance, combinedQuery]);
 
+  const currentlyCheckedIn = attendance.filter((a) => a.status === 'CHECKED_IN').length;
+  const checkedOutCount = attendance.filter((a) => a.status === 'CHECKED_OUT').length;
+
   const columns = [
     {
       key: 'member_name',
       header: 'Member',
       render: (a) => (
-        <div>
-          <p className="font-bold text-[#14263D]">{a.member_name || `Member #${a.member_id}`}</p>
-          <p className="text-[11px] text-slate-500">{a.member_code || `ID ${a.member_id}`}</p>
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-[#14263D] text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+            {(a.member_name || 'M').slice(0, 2).toUpperCase()}
+          </div>
+          <div>
+            <p className="font-bold text-[#14263D]">{a.member_name || `Member #${a.member_id}`}</p>
+            <p className="text-[11px] text-slate-500">{a.member_code || `ID ${a.member_id}`}</p>
+          </div>
         </div>
       ),
     },
@@ -125,7 +152,7 @@ export default function AttendancePage() {
             })}
           </span>
         ) : (
-          <span className="text-[11px] text-slate-400 italic">In gym</span>
+          <span className="text-[11px] text-[#0F766E] font-semibold">On gym floor</span>
         ),
     },
     {
@@ -157,23 +184,53 @@ export default function AttendancePage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#14263D]">Attendance Overview &amp; QR Check-In</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Aligned with Ashish&apos;s `/api/v1/attendance/qr-token`, `/check-in`, and `/check-out` contracts
-          </p>
-        </div>
-        <Button variant="primary" icon={RefreshCw} onClick={handleGenerateToken}>
-          Generate Member QR Token
-        </Button>
+      <HeroBanner
+        compact
+        imageSrc="/images/gym-reception.jpg"
+        imageAlt="Front Desk QR Check-In"
+        badge={<Badge tone="teal" dot>Reception &amp; Access Control</Badge>}
+        title="Attendance Overview & QR / Barcode Pass"
+        subtitle="Generate scannable QR codes & Code-128 barcodes for members, verify check-ins, and monitor active floor capacity."
+        actions={
+          <Button variant="primary" icon={RefreshCw} onClick={() => handleGenerateToken()}>
+            Regenerate QR &amp; Barcode
+          </Button>
+        }
+      />
+
+      {/* Floor KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <KpiCard
+          label="Currently Checked In"
+          value={currentlyCheckedIn}
+          trend="On gym floor now"
+          trendTone="success"
+          icon={Users}
+          accent="teal"
+        />
+        <KpiCard
+          label="Completed Sessions"
+          value={checkedOutCount}
+          trend="Checked out"
+          trendTone="neutral"
+          icon={CheckCircle2}
+          accent="blue"
+        />
+        <KpiCard
+          label="Total Records"
+          value={attendance.length}
+          trend="Replay protected"
+          trendTone="success"
+          icon={QrCode}
+          accent="navy"
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Member QR Token Minting */}
+        {/* Real Scannable QR Code + Code-128 Barcode Pass */}
         <Card
-          title="Issue Member QR Pass"
-          subtitle={`POST /attendance/qr-token (${activeGym?.name || 'Gym'})`}
+          title="Scannable Member QR & Barcode"
+          subtitle={`Short-lived pass (${activeGym?.name || 'Gym'})`}
           action={
             issuedTokenData && (
               <Badge tone={secondsLeft > 0 ? 'success' : 'danger'} dot>
@@ -184,30 +241,37 @@ export default function AttendancePage() {
         >
           <div className="space-y-4">
             <Select
-              label="Active Member"
+              label="Select Member"
               value={selectedMemberId}
-              onChange={(e) => setSelectedMemberId(e.target.value)}
+              onChange={(e) => {
+                setSelectedMemberId(e.target.value);
+                const m = members.find((item) => String(item.id) === e.target.value);
+                if (m && m.is_active) handleGenerateToken(m);
+              }}
               options={members.map((m) => ({
                 value: String(m.id),
                 label: `${m.full_name} (${m.member_code}) — ${m.is_active ? 'Active' : 'Inactive'}`,
               }))}
             />
 
-            <div className="flex flex-col items-center text-center py-2">
-              <div
-                className={`p-4 rounded-card border-2 ${
-                  issuedTokenData && secondsLeft > 0
-                    ? 'border-[#14263D] bg-white'
-                    : 'border-slate-200 bg-slate-50 opacity-60'
-                }`}
-              >
-                <QrCode className="w-28 h-28 text-[#14263D]" strokeWidth={1.5} />
+            {issuedTokenData ? (
+              <QrBarcodePass
+                token={issuedTokenData.qr_token}
+                memberName={selectedMember?.full_name}
+                memberCode={selectedMember?.member_code}
+                gymName={activeGym?.name}
+                expiresAt={issuedTokenData.expires_at}
+                isExpired={secondsLeft <= 0}
+              />
+            ) : (
+              <div className="p-6 text-center text-xs text-slate-500 border border-dashed border-[#E2E8F0] rounded-card">
+                Select an active member and click Generate to create a scannable QR &amp; Barcode pass.
               </div>
-            </div>
+            )}
 
             {issuedTokenData && (
               <div className="w-full p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-interactive flex items-center justify-between gap-2">
-                <code className="text-[11px] font-mono font-bold text-[#14263D] truncate">
+                <code className="text-[10px] font-mono font-bold text-[#14263D] truncate">
                   {issuedTokenData.qr_token}
                 </code>
                 <button
@@ -221,8 +285,8 @@ export default function AttendancePage() {
               </div>
             )}
 
-            <Button variant="teal" className="w-full" icon={QrCode} onClick={handleGenerateToken}>
-              Mint Short-Lived QR
+            <Button variant="teal" className="w-full" icon={QrCode} onClick={() => handleGenerateToken()}>
+              Issue New QR &amp; Barcode
             </Button>
           </div>
         </Card>
@@ -230,16 +294,16 @@ export default function AttendancePage() {
         {/* Check-in Verification + Attendance Overview Table */}
         <div className="lg:col-span-2 space-y-6">
           <Card
-            title="Verify Member QR Check-In"
-            subtitle="POST /api/v1/attendance/check-in — verifies signature, gym_id, replay jti, and open session"
+            title="Verify Member Check-In"
+            subtitle="POST /api/v1/attendance/check-in — validates signature, gym_id, replay jti, and active membership"
           >
             <form onSubmit={handleVerifyCheckIn} className="flex flex-col sm:flex-row items-end gap-3">
               <div className="flex-1 w-full">
                 <Input
-                  label="Member QR Token"
+                  label="Scanned QR / Pass Token"
                   value={qrInput}
                   onChange={(e) => setQrInput(e.target.value)}
-                  placeholder="Paste scanned member QR token..."
+                  placeholder="Scan or paste member QR token..."
                 />
               </div>
               <Button type="submit" variant="primary" icon={CheckCircle2} className="w-full sm:w-auto">
@@ -248,7 +312,7 @@ export default function AttendancePage() {
             </form>
             <div className="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
               <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
-              <span>Replayed QR tokens and inactive memberships are rejected with 409 / 403.</span>
+              <span>Replayed tokens and inactive memberships are automatically rejected.</span>
             </div>
           </Card>
 

@@ -25,6 +25,16 @@ import {
 } from '../api/demoStore';
 
 const AuthContext = createContext(null);
+const DEMO_STORAGE_KEY = 'jovix_demo_workspace_v1';
+
+function loadPersistedDemoState() {
+  try {
+    const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -63,16 +73,55 @@ export function AuthProvider({ children }) {
   const [isInitializing, setIsInitializing] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Multi-tenant platform state (persisted in memory for demo/hybrid usage)
-  const [gyms, setGyms] = useState(INITIAL_GYMS);
-  const [gymOwners, setGymOwners] = useState(INITIAL_GYM_OWNERS);
-  const [members, setMembers] = useState(INITIAL_MEMBERS);
-  const [trainers, setTrainers] = useState(INITIAL_TRAINERS);
-  const [plans, setPlans] = useState(INITIAL_PLANS);
-  const [payments, setPayments] = useState(INITIAL_PAYMENTS);
-  const [attendance, setAttendance] = useState(INITIAL_ATTENDANCE);
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
-  const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
+  // Multi-tenant platform state (persisted in localStorage for demo mode across reloads)
+  const [persistedDemo] = useState(() => loadPersistedDemoState());
+  const [gyms, setGyms] = useState(() => persistedDemo?.gyms || INITIAL_GYMS);
+  const [gymOwners, setGymOwners] = useState(() => persistedDemo?.gymOwners || INITIAL_GYM_OWNERS);
+  const [demoAccounts, setDemoAccounts] = useState(
+    () => persistedDemo?.demoAccounts || DEMO_ACCOUNTS
+  );
+  const [members, setMembers] = useState(() => persistedDemo?.members || INITIAL_MEMBERS);
+  const [trainers, setTrainers] = useState(() => persistedDemo?.trainers || INITIAL_TRAINERS);
+  const [plans, setPlans] = useState(() => persistedDemo?.plans || INITIAL_PLANS);
+  const [payments, setPayments] = useState(() => persistedDemo?.payments || INITIAL_PAYMENTS);
+  const [attendance, setAttendance] = useState(() => persistedDemo?.attendance || INITIAL_ATTENDANCE);
+  const [notifications, setNotifications] = useState(
+    () => persistedDemo?.notifications || INITIAL_NOTIFICATIONS
+  );
+  const [auditLogs, setAuditLogs] = useState(() => persistedDemo?.auditLogs || INITIAL_AUDIT_LOGS);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        DEMO_STORAGE_KEY,
+        JSON.stringify({
+          gyms,
+          gymOwners,
+          demoAccounts,
+          members,
+          trainers,
+          plans,
+          payments,
+          attendance,
+          notifications,
+          auditLogs,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }, [
+    gyms,
+    gymOwners,
+    demoAccounts,
+    members,
+    trainers,
+    plans,
+    payments,
+    attendance,
+    notifications,
+    auditLogs,
+  ]);
 
   const appendAuditLog = useCallback(
     (action, entityType, details, gymOverride = null) => {
@@ -225,14 +274,23 @@ export function AuthProvider({ children }) {
         }
       }
 
-      // 2. Backend unreachable -> check Demo Accounts so frontend can be tested standalone
-      const demoUser = DEMO_ACCOUNTS.find(
+      // 2. Backend unreachable -> check Demo Accounts (including newly created tenants/owners)
+      const demoUser = demoAccounts.find(
         (acc) => acc.email.toLowerCase() === normalizedEmail && acc.password === password
       );
       if (!demoUser) {
         throw new Error(
-          'Backend is offline and credentials do not match a local demo account.'
+          'Backend is offline and credentials do not match any saved or demo account.'
         );
+      }
+      if (!demoUser.is_active) {
+        throw new Error('This account has been suspended by the administrator.');
+      }
+      if (demoUser.gym_id) {
+        const userGym = gyms.find((g) => g.id === demoUser.gym_id);
+        if (userGym && !userGym.is_active) {
+          throw new Error(`Tenant "${userGym.name}" is currently suspended.`);
+        }
       }
 
       const { password: _pwd, ...safeUser } = demoUser;
@@ -242,7 +300,7 @@ export function AuthProvider({ children }) {
       setCurrentUser(safeUser);
       return { user: safeUser, mode: 'demo' };
     },
-    [syncLiveTenantData]
+    [syncLiveTenantData, demoAccounts, gyms]
   );
 
   const logout = useCallback(async () => {
@@ -343,12 +401,18 @@ export function AuthProvider({ children }) {
         return merged;
       }
 
+      const newGymId = Math.max(0, ...gyms.map((g) => g.id)) + 1;
+      const normalizedOwnerEmail = owner_email.trim().toLowerCase();
+      if (demoAccounts.some((a) => a.email.toLowerCase() === normalizedOwnerEmail)) {
+        throw new Error('An account with this owner email already exists.');
+      }
+
       const newGym = {
-        id: Math.max(0, ...gyms.map((g) => g.id)) + 1,
+        id: newGymId,
         name,
         slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         address: address || 'Bhubaneswar, Odisha',
-        contact_email: contact_email || owner_email,
+        contact_email: contact_email || normalizedOwnerEmail,
         contact_phone: contact_phone || '+91 98000 00000',
         owner_name: owner_name || 'Gym Owner',
         timezone: 'Asia/Kolkata',
@@ -358,24 +422,55 @@ export function AuthProvider({ children }) {
         logo_storage_key: logoStorageKey,
         created_at: new Date().toISOString(),
       };
+      const newOwnerId = Math.max(10, ...gymOwners.map((o) => o.id), ...demoAccounts.map((a) => a.id)) + 1;
+      const newOwnerRecord = {
+        id: newOwnerId,
+        gym_id: newGym.id,
+        full_name: newGym.owner_name,
+        email: normalizedOwnerEmail,
+        phone: newGym.contact_phone,
+        role: 'GYM_ADMIN',
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
+
       setGyms((prev) => [newGym, ...prev]);
-      setGymOwners((prev) => [
-        {
-          id: Math.max(10, ...prev.map((o) => o.id)) + 1,
-          gym_id: newGym.id,
-          full_name: newGym.owner_name,
-          email: owner_email,
-          phone: newGym.contact_phone,
-          role: 'GYM_ADMIN',
-          is_active: true,
-          created_at: new Date().toISOString(),
-        },
+      setGymOwners((prev) => [newOwnerRecord, ...prev]);
+      setDemoAccounts((prev) => [
         ...prev,
+        {
+          ...newOwnerRecord,
+          password: owner_password || 'GymAdmin123!',
+        },
       ]);
-      appendAuditLog('CREATE_GYM', 'GYM', `Created gym ${name} with owner ${owner_email}`, newGym);
+      // Seed starter plans for the newly onboarded gym so its Gym Admin dashboard is ready immediately
+      setPlans((prev) => [
+        ...prev,
+        {
+          id: Math.max(0, ...prev.map((p) => p.id)) + 1,
+          gym_id: newGym.id,
+          name: 'Monthly Starter',
+          price: 1499,
+          duration_days: 30,
+          is_active: true,
+          popular: false,
+          features: ['Gym Floor Access', 'QR Check-in Access'],
+        },
+        {
+          id: Math.max(0, ...prev.map((p) => p.id)) + 2,
+          gym_id: newGym.id,
+          name: 'Quarterly Pro',
+          price: 3999,
+          duration_days: 90,
+          is_active: true,
+          popular: true,
+          features: ['Full Gym Access', 'Group Sessions', 'Diet Guidance'],
+        },
+      ]);
+      appendAuditLog('CREATE_GYM', 'GYM', `Created gym ${name} with owner ${normalizedOwnerEmail}`, newGym);
       return newGym;
     },
-    [apiMode, gyms, appendAuditLog]
+    [apiMode, gyms, gymOwners, demoAccounts, appendAuditLog]
   );
 
   const provisionGymOwner = useCallback(
@@ -406,25 +501,36 @@ export function AuthProvider({ children }) {
         return createdOwner;
       }
 
-      if (gymOwners.some((o) => o.email.toLowerCase() === email.trim().toLowerCase())) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (
+        gymOwners.some((o) => o.email.toLowerCase() === normalizedEmail) ||
+        demoAccounts.some((a) => a.email.toLowerCase() === normalizedEmail)
+      ) {
         throw new Error('An owner account with this email already exists.');
       }
 
       const createdOwner = {
-        id: Math.max(10, ...gymOwners.map((o) => o.id)) + 1,
+        id: Math.max(10, ...gymOwners.map((o) => o.id), ...demoAccounts.map((a) => a.id)) + 1,
         gym_id: targetGym.id,
         full_name: full_name.trim(),
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         phone: phone?.trim() || '+91 98000 00000',
         role: 'GYM_ADMIN',
         is_active: true,
         created_at: new Date().toISOString(),
       };
       setGymOwners((prev) => [createdOwner, ...prev]);
+      setDemoAccounts((prev) => [
+        ...prev,
+        {
+          ...createdOwner,
+          password: password || 'GymAdmin123!',
+        },
+      ]);
       appendAuditLog('CREATE_GYM_OWNER', 'USER', `Provisioned GYM_ADMIN ${createdOwner.email} for ${targetGym.name}`, targetGym);
       return createdOwner;
     },
-    [apiMode, gyms, gymOwners, appendAuditLog]
+    [apiMode, gyms, gymOwners, demoAccounts, appendAuditLog]
   );
 
   const toggleOwnerStatus = useCallback(
@@ -434,6 +540,9 @@ export function AuthProvider({ children }) {
       const next = !target.is_active;
       setGymOwners((prev) =>
         prev.map((o) => (o.id === ownerId ? { ...o, is_active: next } : o))
+      );
+      setDemoAccounts((prev) =>
+        prev.map((a) => (a.email.toLowerCase() === target.email.toLowerCase() ? { ...a, is_active: next } : a))
       );
       appendAuditLog(
         next ? 'ACTIVATE_OWNER' : 'SUSPEND_OWNER',
