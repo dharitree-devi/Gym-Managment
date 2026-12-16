@@ -164,6 +164,25 @@ def test_progress_logs_validation_and_access_control(
         == 422
     )
 
+    # Customer A logs own progress without supplying member_id (server derives self)
+    self_omitted = client.post(
+        "/api/v1/progress/",
+        headers=customer_a,
+        json={"weight_kg": "75.00", "notes": "Omitted member_id"},
+    )
+    assert self_omitted.status_code == 201
+    assert self_omitted.json()["member_id"] == member_a.id
+
+    # Admin omitting member_id is rejected with 400
+    assert (
+        client.post(
+            "/api/v1/progress/",
+            headers=admin_a,
+            json={"weight_kg": "75.00"},
+        ).status_code
+        == 400
+    )
+
     # Customer A logs own progress; cannot log for another member
     own_log = client.post(
         "/api/v1/progress/",
@@ -216,4 +235,4 @@ def test_progress_logs_validation_and_access_control(
         json={"member_id": member_a.id, "weight_kg": "73.80"},
     )
     assert trainer_log.status_code == 201
-    assert len(client.get("/api/v1/progress/", headers=trainer_a).json()) == 2
+    assert len(client.get("/api/v1/progress/", headers=trainer_a).json()) == 3

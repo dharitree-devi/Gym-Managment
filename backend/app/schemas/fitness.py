@@ -115,7 +115,7 @@ class DietPlanOut(BaseModel):
 
 
 class ProgressLogCreate(BaseModel):
-    member_id: int = Field(..., gt=0)
+    member_id: int | None = Field(default=None, gt=0)
     logged_at: datetime | None = None
     weight_kg: Decimal = Field(
         ..., gt=Decimal("0.00"), le=Decimal("500.00"), max_digits=5, decimal_places=2
